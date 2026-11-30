@@ -1,5 +1,5 @@
 // Холболтын хаяг.
 // Дахин асаасны дараа URL өөрчлөгдвөл энэ файлыг дахин шинэчилнэ үү.
 window.SHOP_CONFIG = {
-    apiBase: "https://e27c5dbbfdf380.app.lhr.life"
+    apiBase: "https://3c6fb4267cac1b.app.lhr.life"
 };
