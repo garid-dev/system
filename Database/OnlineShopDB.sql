@@ -238,22 +238,22 @@ GO
 
 CREATE OR ALTER VIEW dbo.v_OrderDetails AS
 SELECT
-    o.Id AS OrderId,
-    o.OrderDate,
-    o.Status,
-    u.Id AS UserId,
-    u.Username AS [НэвтрэхНэр],
     u.FullName AS [Хэрэглэгч],
-    p.Code AS [БарааныКод],
     p.Name AS [Бараа],
     oi.Quantity AS [Тоо],
-    oi.UnitPrice AS [НэгжийнҮнэ],
+    oi.UnitPrice AS [Үнэ],
     CAST(oi.Quantity AS decimal(18,2)) * oi.UnitPrice AS [Дүн],
+    CAST(o.OrderDate AS date) AS [Огноо],
     CAST(u.FullName + N' ' + p.Name + N' захиалсан (' + CAST(oi.Quantity AS nvarchar(10)) + N' ширхэг)' AS nvarchar(300)) AS [Тайлбар]
 FROM dbo.Orders o
 JOIN dbo.Users u ON u.Id = o.UserId
 JOIN dbo.OrderItems oi ON oi.OrderId = o.Id
 JOIN dbo.Products p ON p.Id = oi.ProductId;
+GO
+-- Зөвхөн захиалгын харагдацыг унших эрхтэй роль.
+IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = N'OrderReader' AND type = 'R')
+    EXEC('CREATE ROLE [OrderReader]');
+GRANT SELECT ON dbo.v_OrderDetails TO [OrderReader];
 GO
 PRINT N'4. 10 ангилал, 100 бараа (ангилал тус бүр 10) гажуудалгүй орлоо.';
 GO
