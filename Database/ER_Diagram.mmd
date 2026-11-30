@@ -1,0 +1,54 @@
+erDiagram
+    USERS ||--o{ ORDERS : "захиалга өгнө"
+    USERS ||--o{ ACTIVITYLOG : "лог үүсгэнэ"
+    CATEGORIES ||--o{ PRODUCTS : "ангилал"
+    ORDERS ||--|{ ORDERITEMS : "агуулна"
+    PRODUCTS ||--o{ ORDERITEMS : "захиалагдана"
+
+    USERS {
+        int Id PK
+        nvarchar Username "Нэвтрэх нэр"
+        nvarchar FullName "Хэрэглэгчийн нэр"
+        nvarchar Email
+        nvarchar Role "Admin / Customer"
+    }
+
+    CATEGORIES {
+        int Id PK
+        nvarchar Name "10 ангилал"
+    }
+
+    PRODUCTS {
+        int Id PK
+        nvarchar Code UK "P001 - P100"
+        nvarchar Name "Барааны нэр"
+        int CategoryId FK
+        decimal Price "Үнэ"
+        int Stock "Үлдэгдэл"
+        nvarchar Description
+    }
+
+    ORDERS {
+        int Id PK "Захиалгын дугаар"
+        int UserId FK "Users-тэй холбоос"
+        nvarchar CustomerName "Хэрэглэгч (нэр)"
+        datetime OrderDate "Огноо"
+        nvarchar Status
+    }
+
+    ORDERITEMS {
+        int Id PK
+        int OrderId FK
+        int ProductId FK
+        int Quantity "Тоо"
+        decimal UnitPrice "Нэгжийн үнэ"
+    }
+
+    ACTIVITYLOG {
+        int Id PK
+        nvarchar UserName
+        nvarchar ActionCode
+        nvarchar ProductCode
+        nvarchar Details
+        datetime AtTime
+    }

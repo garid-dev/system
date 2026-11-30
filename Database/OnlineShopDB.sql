@@ -76,6 +76,7 @@ GO
 CREATE TABLE dbo.Orders (
     Id        INT IDENTITY(1,1) CONSTRAINT PK_Orders PRIMARY KEY,
     UserId    INT NOT NULL CONSTRAINT FK_Orders_Users REFERENCES dbo.Users(Id),
+    [Хэрэглэгч] NVARCHAR(100) NULL,  -- UserId-ийн оронд хүний нэр харагдана (доорх trigger бөглөнө)
     OrderDate DATETIME NOT NULL DEFAULT(GETDATE()),
     Status    NVARCHAR(20) NOT NULL DEFAULT(N'Баталгаажсан')
 );
@@ -238,13 +239,13 @@ GO
 
 CREATE OR ALTER VIEW dbo.v_OrderDetails AS
 SELECT
-    u.FullName AS [Хэрэглэгч],
+    COALESCE(o.[Хэрэглэгч], u.FullName) AS [Хэрэглэгч],
     p.Name AS [Бараа],
     oi.Quantity AS [Тоо],
     oi.UnitPrice AS [Үнэ],
     CAST(oi.Quantity AS decimal(18,2)) * oi.UnitPrice AS [Дүн],
     CAST(o.OrderDate AS date) AS [Огноо],
-    CAST(u.FullName + N' ' + p.Name + N' захиалсан (' + CAST(oi.Quantity AS nvarchar(10)) + N' ширхэг)' AS nvarchar(300)) AS [Тайлбар]
+    CAST(COALESCE(o.[Хэрэглэгч], u.FullName) + N' ' + p.Name + N' захиалсан (' + CAST(oi.Quantity AS nvarchar(10)) + N' ширхэг)' AS nvarchar(300)) AS [Тайлбар]
 FROM dbo.Orders o
 JOIN dbo.Users u ON u.Id = o.UserId
 JOIN dbo.OrderItems oi ON oi.OrderId = o.Id
@@ -315,8 +316,9 @@ CREATE PROCEDURE dbo.sp_PlaceOrder
 AS
 BEGIN
     SET NOCOUNT ON;
-    DECLARE @Stock INT, @Price DECIMAL(18,2);
+    DECLARE @Stock INT, @Price DECIMAL(18,2), @FullName NVARCHAR(100);
     SELECT @Stock = Stock, @Price = Price FROM dbo.Products WHERE Id = @ProductId;
+    SELECT @FullName = FullName FROM dbo.Users WHERE Id = @UserId;
 
     IF @Stock IS NULL OR @Stock < @Quantity
     BEGIN
@@ -325,7 +327,7 @@ BEGIN
     END
 
     BEGIN TRAN;
-        INSERT INTO dbo.Orders (UserId) VALUES (@UserId);
+        INSERT INTO dbo.Orders (UserId, [Хэрэглэгч]) VALUES (@UserId, @FullName);
         DECLARE @OrderId INT = SCOPE_IDENTITY();
         INSERT INTO dbo.OrderItems (OrderId, ProductId, Quantity, UnitPrice)
         VALUES (@OrderId, @ProductId, @Quantity, @Price);
@@ -385,7 +387,22 @@ BEGIN
     WHERE i.Price <> d.Price;
 END
 GO
-PRINT N'7. 3 procedure, 2 function, 2 trigger бэлэн.';
+-- Trigger 3: Orders хүснэгтэд UserId бичсэн бол хэрэглэгчийн нэрийг автоматаар тавина
+CREATE OR ALTER TRIGGER dbo.trg_Orders_SetUserName ON dbo.Orders AFTER INSERT, UPDATE
+AS
+BEGIN
+    SET NOCOUNT ON;
+    IF UPDATE(UserId) OR EXISTS (SELECT 1 FROM inserted WHERE [Хэрэглэгч] IS NULL)
+    BEGIN
+        UPDATE o
+            SET [Хэрэглэгч] = u.FullName
+        FROM dbo.Orders o
+        JOIN inserted i ON i.Id = o.Id
+        JOIN dbo.Users u ON u.Id = o.UserId;
+    END
+END
+GO
+PRINT N'7. 3 procedure, 2 function, 3 trigger бэлэн.';
 GO
 
 /* --- Жишээ үйлдлүүд: лог болон тайланд өгөгдөл байхаар --- */
